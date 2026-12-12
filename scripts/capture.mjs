@@ -63,6 +63,19 @@ try {
   await shot('error');
 }
 
+// The same first screen in dark mode, to catch colors that only work in one theme.
+const dark = await browser.newPage({viewport: {width: 452, height: 900}, deviceScaleFactor: 2, colorScheme: 'dark'});
+await dark.goto(`http://localhost:${port}/`); await dark.waitForFunction('window.__ready === true');
+await dark.screenshot({path: 'shots/1-inventory-dark.png', fullPage: true});
+const contrast = await dark.evaluate(() => {
+  const lum = c => { const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+  const bgOf = el => { for (; el; el = el.parentElement) { const b = getComputedStyle(el).backgroundColor; if (!/rgba\(.*, 0\)|transparent/.test(b)) return b; } return 'rgb(255,255,255)'; };
+  const el = [...document.querySelectorAll('#screen h3')].find(h => /Double-check/.test(h.textContent));
+  const [a, b] = [lum(getComputedStyle(el).color), lum(bgOf(el))];
+  return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+});
+check(contrast >= 4.5, `dark mode: card heading contrast ${contrast.toFixed(1)}:1 (needs 4.5)`);
+
 await browser.close(); srv.close();
 results.forEach(([ok, label]) => console.log(`${ok ? '✓' : '✗'} ${label}`));
 problems.forEach(p => console.log('! ' + p));

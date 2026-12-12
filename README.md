@@ -79,5 +79,14 @@ Stages 1–4 use a saved response so UI work doesn't need vision calls.
 - The agent keeps a little state (the confirmed inventory and the last recipes) so "Edit my
   list" can bring back the user's edits and "All recipes" doesn't search again.
 
+## Theming
+
+The renderer chooses its own text, input and border colors with CSS `light-dark()`, so they
+follow the viewer's system setting. A theme that only sets light colors breaks in dark mode:
+the renderer switches to light text while the page keeps light cards. `public/index.html`
+sets `color-scheme: light dark` and gives every `--a2ui-*` override a light and a dark value.
+`npm run check` captures the first screen in dark mode and fails if heading contrast drops
+below 4.5:1.
+
 Stack: `@a2ui/react` 0.17.0, `@a2ui/web_core` 0.17.0 (basic catalog), `@a2ui/markdown-it`,
 React 19, esbuild, a plain Node server with no dependencies, Playwright for checks.

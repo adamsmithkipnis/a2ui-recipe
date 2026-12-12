@@ -5,19 +5,31 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pantry Chef</title>
 <style>
+  /* Light and dark themes. The renderer picks its own text and input colors with CSS
+     light-dark(), which follows color-scheme, so every color set here must do the same. */
   :root {
-    --a2ui-color-primary: #b4532a; --a2ui-color-primary-hover: #9a4422; --a2ui-color-primary-dark: #7d361a;
-    --a2ui-color-primary-light: #f6e4d8; --a2ui-color-on-primary: #fff;
-    --a2ui-border-radius: 14px; --a2ui-color-border: #e2d9cc; --a2ui-color-surface: #fffdf9;
+    color-scheme: light dark;
+    --page-bg: light-dark(#f5efe6, #1c1916);
+    --page-text: light-dark(#2b2622, #eee6dc);
+    --page-muted: light-dark(#6b6158, #a99d90);
+    --a2ui-color-primary: light-dark(#b4532a, #e0794a);
+    --a2ui-color-primary-hover: light-dark(#9a4422, #ea8b5f);
+    --a2ui-color-primary-dark: light-dark(#7d361a, #f0a27c);
+    --a2ui-color-primary-light: light-dark(#f6e4d8, #3a2a20);
+    --a2ui-color-on-primary: light-dark(#fff, #1c1916);
+    --a2ui-color-surface: light-dark(#fffdf9, #26221e);
+    --a2ui-color-on-surface: light-dark(#2b2622, #eee6dc);
+    --a2ui-color-border: light-dark(#e2d9cc, #3d3731);
+    --a2ui-border-radius: 14px;
   }
-  body { margin: 0; padding: 16px; font-family: system-ui, sans-serif; background: #f5efe6; color: #2b2622; }
+  body { margin: 0; padding: 16px; font-family: system-ui, sans-serif; background: var(--page-bg); color: var(--page-text); }
   #app { max-width: 420px; margin: 0 auto; }
-  #debug { margin-top: 24px; font: 12px/1.5 ui-monospace, monospace; color: #6b6158; }
+  #debug { margin-top: 24px; font: 12px/1.5 ui-monospace, monospace; color: var(--page-muted); }
   #debug summary { cursor: pointer; font-family: system-ui, sans-serif; font-size: 13px; }
   #debug pre { white-space: pre-wrap; margin: 8px 0; }
   #last-action:empty { display: none; }
   #screen[aria-busy="true"] { opacity: .5; pointer-events: none; transition: opacity .15s .1s; }
-  #busy { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: #2b2622; color: #fff;
+  #busy { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--page-text); color: var(--page-bg);
           padding: 8px 14px; border-radius: 999px; font-size: 13px; }
 </style>
 </head>
