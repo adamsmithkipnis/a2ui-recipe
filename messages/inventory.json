@@ -1,0 +1,81 @@
+[
+  {
+    "version": "1.0",
+    "createSurface": {
+      "surfaceId": "inventory",
+      "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "sendDataModel": true
+    }
+  },
+  {
+    "version": "1.0",
+    "updateComponents": {
+      "surfaceId": "inventory",
+      "components": [
+        { "id": "root", "component": "Column", "align": "stretch",
+          "children": ["heading", "intro", "unsure_card", "found_card", "add_card", "find_button"] },
+        { "id": "heading", "component": "Text", "text": "## Here's what I found" },
+        { "id": "intro", "component": "Text", "variant": "caption",
+          "text": "Uncheck anything that's wrong or used up. Recipes will only use what's checked." },
+
+        { "id": "unsure_card", "component": "Card", "child": "unsure_col" },
+        { "id": "unsure_col", "component": "Column", "align": "stretch", "children": ["unsure_title", "unsure_list"] },
+        { "id": "unsure_title", "component": "Text", "text": "### Double-check these" },
+        { "id": "unsure_list", "component": "List", "children": { "componentId": "unsure_row", "path": "/unsure" } },
+        { "id": "unsure_row", "component": "Column", "children": ["unsure_check", "unsure_note"] },
+        { "id": "unsure_check", "component": "CheckBox",
+          "label": { "@call": "formatString", "args": { "value": "${name} · ${quantity}" } },
+          "value": { "@path": "included" } },
+        { "id": "unsure_note", "component": "Text", "variant": "caption", "text": { "@path": "note" } },
+
+        { "id": "found_card", "component": "Card", "child": "found_col" },
+        { "id": "found_col", "component": "Column", "align": "stretch", "children": ["found_title", "found_list"] },
+        { "id": "found_title", "component": "Text", "text": "### Found in your photos" },
+        { "id": "found_list", "component": "List", "children": { "componentId": "found_check", "path": "/items" } },
+        { "id": "found_check", "component": "CheckBox",
+          "label": { "@call": "formatString", "args": { "value": "${name} · ${quantity}" } },
+          "value": { "@path": "included" } },
+
+        { "id": "add_card", "component": "Card", "child": "add_col" },
+        { "id": "add_col", "component": "Column", "align": "stretch", "children": ["add_title", "add_field", "add_button"] },
+        { "id": "add_title", "component": "Text", "text": "### Anything I missed?" },
+        { "id": "add_field", "component": "TextField", "label": "Add an item",
+          "placeholder": "e.g. half a lemon", "value": { "@path": "/newItem" } },
+        { "id": "add_button", "component": "Button", "child": "add_label",
+          "action": { "event": { "name": "add_item", "context": { "name": { "@path": "/newItem" } } } } },
+        { "id": "add_label", "component": "Text", "text": "Add" },
+
+        { "id": "find_button", "component": "Button", "child": "find_label", "variant": "primary",
+          "action": { "event": { "name": "find_recipes", "context": {} } } },
+        { "id": "find_label", "component": "Text", "text": "Find recipes" }
+      ]
+    }
+  },
+  {
+    "version": "1.0",
+    "updateDataModel": {
+      "surfaceId": "inventory",
+      "value": {
+        "newItem": "",
+        "unsure": [
+          { "name": "Salsa", "quantity": "1 jar, half full", "included": true, "confidence": 0.48,
+            "note": "Could also be chili crisp. The label was hard to read." },
+          { "name": "Leftovers", "quantity": "1 container", "included": false, "confidence": 0.3,
+            "note": "Opaque container. Tell me what's in it, or leave it unchecked." }
+        ],
+        "items": [
+          { "name": "Eggs", "quantity": "8", "included": true, "confidence": 0.97 },
+          { "name": "Spinach", "quantity": "1 bag, wilting", "included": true, "confidence": 0.91 },
+          { "name": "Feta", "quantity": "1 block", "included": true, "confidence": 0.84 },
+          { "name": "Cooked rice", "quantity": "about 2 cups", "included": true, "confidence": 0.78 },
+          { "name": "Frozen peas", "quantity": "1 bag", "included": true, "confidence": 0.93 },
+          { "name": "Chicken thighs", "quantity": "1 lb", "included": true, "confidence": 0.88 },
+          { "name": "Lemon", "quantity": "2", "included": true, "confidence": 0.95 },
+          { "name": "Greek yogurt", "quantity": "1 tub", "included": true, "confidence": 0.82 },
+          { "name": "Chickpeas", "quantity": "1 can", "included": true, "confidence": 0.9 },
+          { "name": "Soy sauce", "quantity": "1 bottle", "included": true, "confidence": 0.86 }
+        ]
+      }
+    }
+  }
+]
