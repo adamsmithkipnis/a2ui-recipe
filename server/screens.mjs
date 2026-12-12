@@ -39,7 +39,9 @@ export function inventoryScreen(surfaceId, visionItems, threshold = 0.6) {
     {id: 'add_col', component: 'Column', align: 'stretch', children: ['add_title', 'add_field', 'add']},
     text('add_title', '### Anything I missed?'),
     {id: 'add_field', component: 'TextField', label: 'Add an item', placeholder: 'e.g. half a lemon', value: {'@path': '/newItem'}},
-    ...button('add', 'Add', 'add_item', {name: {'@path': '/newItem'}}),
+    {...button('add', 'Add', 'add_item', {name: {'@path': '/newItem'}})[0],
+      '@checks': [{condition: {'@call': 'required', args: {value: {'@path': '/newItem'}}}, message: 'Type an item first'}]},
+    text('add_label', 'Add'),
     ...button('find', 'Find recipes', 'find_recipes', {}, 'primary'),
   ], {newItem: '', unsure, items});
 }
@@ -77,8 +79,9 @@ export function recipesScreen(surfaceId, recipes, itemCount) {
 
 export function recipeDetailScreen(surfaceId, recipe, used) {
   return surface(surfaceId, [
-    {id: 'root', component: 'Column', align: 'stretch', children: ['back', 'title', 'meta', 'ing_card', 'steps_card']},
+    {id: 'root', component: 'Column', align: 'stretch', children: ['back', 'title', 'meta', 'ing_card', 'steps_card', 'cook']},
     ...button('back', '← All recipes', 'back_to_recipes', {}, 'borderless'),
+    ...button('cook', 'Start cooking', 'start_cooking', {recipeId: recipe.id}, 'primary'),
     text('title', fmt('## ${/title}')),
     text('meta', fmt('${/minutes} min'), 'caption'),
     {id: 'ing_card', component: 'Card', child: 'ing_col'},
@@ -99,4 +102,44 @@ export function recipeDetailScreen(surfaceId, recipe, used) {
     missingText: recipe.missing.length ? `Also needs: ${recipe.missing.join(', ')}. Salt, oil and pepper assumed.` : 'Plus salt, oil and pepper.',
     steps: recipe.steps.map((text, i) => ({n: i + 1, text})),
   });
+}
+
+// Cooking mode. Built once; moving between steps only patches /step, /current and /nextLabel.
+export function cookingState(recipe, step) {
+  const text = recipe.steps[step - 1];
+  const m = text.match(/(\d+)(?:–(\d+))? (?:minutes|min)/);
+  const last = step === recipe.steps.length;
+  return {
+    step,
+    current: {text, timerText: m ? `Timer: ${m[2] ? `${m[1]}–${m[2]}` : m[1]} min` : ''},
+    nextLabel: last ? 'Done' : 'Next step',
+  };
+}
+
+export function cookingScreen(surfaceId, recipe) {
+  return surface(surfaceId, [
+    {id: 'root', component: 'Column', align: 'stretch', children: ['exit', 'title', 'progress', 'step_card', 'nav']},
+    ...button('exit', '← Recipe', 'exit_cooking', {recipeId: recipe.id}, 'borderless'),
+    text('title', fmt('${/title}'), 'caption'),
+    text('progress', fmt('### Step ${/step} of ${/total}')),
+    {id: 'step_card', component: 'Card', child: 'step_col'},
+    {id: 'step_col', component: 'Column', align: 'stretch', children: ['step_text', 'timer']},
+    text('step_text', fmt('## ${/current/text}')),
+    text('timer', {'@path': '/current/timerText'}, 'caption'),
+    {id: 'nav', component: 'Row', justify: 'spaceBetween', children: ['prev', 'next']},
+    {...button('prev', 'Back', 'prev_step')[0],
+      '@checks': [{condition: {'@call': 'numeric', args: {value: {'@path': '/step'}, min: 2}}, message: 'This is the first step'}]},
+    text('prev_label', 'Back'),
+    {id: 'next', component: 'Button', child: 'next_label', variant: 'primary', action: {event: {name: 'next_step', context: {}}}},
+    text('next_label', {'@path': '/nextLabel'}),
+  ], {title: recipe.title, total: recipe.steps.length, ...cookingState(recipe, 1)});
+}
+
+export function doneScreen(surfaceId, recipe) {
+  return surface(surfaceId, [
+    {id: 'root', component: 'Column', align: 'stretch', children: ['heading', 'body', 'again']},
+    text('heading', '## Enjoy your meal'),
+    text('body', fmt('That was the last step of ${/title}.')),
+    ...button('again', 'Back to recipes', 'back_to_recipes', {}, 'primary'),
+  ], {title: recipe.title});
 }

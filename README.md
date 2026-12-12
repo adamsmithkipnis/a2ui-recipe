@@ -10,15 +10,16 @@ hands-on way to learn A2UI and declarative UI.
     npm run dev       # builds, then serves the app and agent at http://localhost:5173
     npm run check     # builds, then walks the whole flow headless and checks each step
 
-Add `?debug` to the URL to open a panel with the live data model and the last exchange with
-the agent.
+Add `?debug` to the URL to open a panel showing the last exchange (what you sent, and each
+message the agent sent back), the full messages, and the live data model.
 
 ## How it fits together
 
 - `src/main.jsx` is the client. It sends every action, with the data model, to `POST /agent`
   and applies the A2UI messages that come back. It has no screens of its own.
 - `server/agent.mjs` decides what happens for each action (`start`, `add_item`,
-  `find_recipes`, `select_recipe`, `back_to_recipes`, `edit_inventory`).
+  `find_recipes`, `select_recipe`, `back_to_recipes`, `edit_inventory`, `start_cooking`,
+  `next_step`, `prev_step`, `exit_cooking`).
 - `server/screens.mjs` builds the A2UI messages for each screen.
 - `server/recipes-mock.mjs` picks recipes from `fixtures/recipes.json`. A Claude-backed
   version will export the same `suggestRecipes` and `getRecipe` functions.
@@ -33,8 +34,8 @@ Each stage is meant to teach one part of A2UI.
 | 1 | Recipe cards | Rendering; components vs. data model; List templates | Done |
 | 2 | Inventory confirmation | Two-way data binding with inputs (`CheckBox`, `TextField`) | Done |
 | 3 | Picking a recipe | Actions flowing back to an agent, which answers with new UI | Done (mock agent) |
-| 4 | Cooking mode | Updating a live surface with data model patches | Next |
-| 5 | Model-generated UI | Letting the LLM choose layout; checking component names | |
+| 4 | Cooking mode | Updating a live surface with data model patches | Done |
+| 5 | Model-generated UI | Letting the LLM choose layout; checking component names | Next |
 | 6 | Countdown timer | Extending the catalog with a custom component | |
 
 Photo recognition: send photos to Claude, get back JSON (`item`, `quantity`, `confidence`).
@@ -78,6 +79,22 @@ Stages 1–4 use a saved response so UI work doesn't need vision calls.
   existing surface.
 - The agent keeps a little state (the confirmed inventory and the last recipes) so "Edit my
   list" can bring back the user's edits and "All recipes" doesn't search again.
+
+## Notes from stage 4
+
+- Cooking mode is one surface for the whole recipe. "Next step" gets back three
+  `updateDataModel` patches (`/step`, `/current`, `/nextLabel`) and no new components.
+- The agent reads the current step from the data model the client sends, not from its own
+  memory, so the screen and the agent can't disagree about where you are.
+- Even the button label is data: `Next step` becomes `Done` on the last step through a patch to
+  `/nextLabel`.
+- `@checks` disable buttons without a round trip. "Back" has `numeric(/step, min: 2)`, so it's
+  off on step 1; "Add" has `required(/newItem)`, so it's off while the field is empty. The
+  renderer re-evaluates them whenever the data changes.
+- A patch keeps the component tree. The step's Text component, its card and the column stay
+  the same DOM nodes; only the markdown inside the Text is redrawn.
+- The timer line is text for now (`Timer: 30–35 min`, parsed from the step). A real countdown
+  needs a custom component, which is stage 6.
 
 ## Theming
 

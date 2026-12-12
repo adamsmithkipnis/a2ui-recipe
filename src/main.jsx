@@ -20,8 +20,13 @@ async function send(action) {
     const {messages = [], error} = await res.json();
     if (error) throw new Error(error);
     window.__exchanges.push({action, dataModel, messages});
+    const describe = m => {
+      const type = Object.keys(m).find(k => k !== 'version');
+      return type === 'updateDataModel' ? `updateDataModel ${m[type].path ?? '/'}` : `${type} ${m[type].surfaceId}`;
+    };
     document.getElementById('last-action').textContent =
-      `→ ${action.name} ${JSON.stringify(action.context ?? {})}\n← ${messages.map(m => Object.keys(m).find(k => k !== 'version')).join(', ') || 'nothing'}`;
+      `You sent:  ${action.name} ${JSON.stringify(action.context ?? {})}\nAgent sent:\n${messages.map(m => '  ' + describe(m)).join('\n') || '  nothing'}`;
+    document.getElementById('last-messages').textContent = JSON.stringify(messages, null, 2);
     processor.processMessages(messages);
   } catch (e) {
     console.error('AGENT_ERROR', e?.message || e);
@@ -60,7 +65,10 @@ function App() {
       <div id="busy" hidden={!busy}>Thinking…</div>
       <details id="debug" open={new URLSearchParams(location.search).has('debug')}>
         <summary>Data model and last exchange</summary>
+        <h4>Last exchange</h4>
         <pre id="last-action"></pre>
+        <details><summary>Full messages from the agent</summary><pre id="last-messages"></pre></details>
+        <h4>Data model</h4>
         <DataPanel surfaces={surfaces} />
       </details>
     </MarkdownContext.Provider>

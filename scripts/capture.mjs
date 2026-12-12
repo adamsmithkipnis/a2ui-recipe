@@ -14,23 +14,25 @@ const page = await browser.newPage({viewport: {width: 452, height: 900}, deviceS
 const problems = [], results = [];
 page.on('console', m => { if (['error', 'warning'].includes(m.type())) problems.push(m.text().slice(0, 200)); });
 page.on('pageerror', e => problems.push(String(e).slice(0, 200)));
+const app = page.locator('#screen');
 const check = (ok, label) => results.push([!!ok, label]);
 const idle = () => page.waitForFunction(() => document.getElementById('screen').getAttribute('aria-busy') === 'false');
 const shot = name => page.screenshot({path: `shots/${name}.png`, fullPage: true});
-const tap = async name => { await page.getByRole('button', {name}).first().click(); await idle(); };
+const tap = async name => { await app.getByRole('button', {name}).first().click(); await idle(); };
 const surfaceIds = () => page.evaluate(() => [...new Set(window.__exchanges.flatMap(x => x.messages.map(m => m.createSurface?.surfaceId).filter(Boolean)))]);
 
 try {
   await page.goto(`http://localhost:${port}/`);
   await page.waitForFunction('window.__ready === true'); await idle();
-  check(await page.getByText("Here's what I found").isVisible(), 'start: agent sends the inventory screen');
-  check(!(await page.getByRole('checkbox', {name: /Leftovers/}).isChecked()), 'start: very unsure items arrive unchecked');
+  check(await app.getByText("Here's what I found").isVisible(), 'start: agent sends the inventory screen');
+  check(!(await app.getByRole('checkbox', {name: /Leftovers/}).isChecked()), 'start: very unsure items arrive unchecked');
   await shot('1-inventory');
 
-  await page.getByRole('checkbox', {name: /Eggs/}).uncheck();
-  await page.getByRole('textbox').fill('Butter');
+  check(await app.getByRole('button', {name: 'Add'}).isDisabled(), 'checks: Add is disabled while the field is empty');
+  await app.getByRole('checkbox', {name: /Eggs/}).uncheck();
+  await app.getByRole('textbox').fill('Butter');
   await tap('Add');
-  check(await page.getByRole('checkbox', {name: /Butter/}).isChecked(), 'add_item: agent patches /items and Butter appears');
+  check(await app.getByRole('checkbox', {name: /Butter/}).isChecked(), 'add_item: agent patches /items and Butter appears');
 
   await tap('Find recipes');
   const sent = (await page.evaluate('window.__exchanges')).at(-1);
@@ -39,20 +41,40 @@ try {
   const titles = await page.locator('#screen h3').allTextContents();
   check(titles.length === 2 && !titles.some(t => /frittata|fried rice/i.test(t)),
     `find_recipes: egg recipes drop out without eggs (got: ${titles.join(' / ')})`);
-  check(!(await page.getByText("Here's what I found").count()), 'find_recipes: inventory surface is deleted');
+  check(!(await app.getByText("Here's what I found").count()), 'find_recipes: inventory surface is deleted');
   await shot('2-recipes');
 
   await tap('Cook this');
-  check(await page.getByRole('heading', {name: /Lemon garlic chicken/}).isVisible(), 'select_recipe: detail screen for the tapped card');
-  check(await page.getByText(/Roast until the chicken/).first().isVisible(), 'select_recipe: steps render');
+  check(await app.getByRole('heading', {name: /Lemon garlic chicken/}).isVisible(), 'select_recipe: detail screen for the tapped card');
+  check(await app.getByText(/Roast until the chicken/).first().isVisible(), 'select_recipe: steps render');
   await shot('3-recipe-detail');
 
-  await tap('← All recipes');
+  // Cooking mode: one surface for the whole recipe, patched step by step.
+  await tap('Start cooking');
+  check(await app.getByText('Step 1 of 5').isVisible(), 'start_cooking: step 1 of 5');
+  check(await app.getByRole('button', {name: 'Back', exact: true}).isDisabled(), 'checks: Back is disabled on step 1');
+  await page.evaluate(() => { document.querySelector('#screen h2').closest('.a2ui-text').dataset.marker = 'same-node'; });
+  await tap('Next step');
+  const ex = (await page.evaluate('window.__exchanges')).at(-1);
+  check(ex.messages.every(m => m.updateDataModel), `next_step: agent sends only data patches (${ex.messages.map(m => m.updateDataModel?.path).join(', ')})`);
+  check(await app.getByText('Step 2 of 5').isVisible() && await app.getByText(/Toss the chicken/).first().isVisible(), 'next_step: step 2 shows');
+  check(await page.evaluate(() => document.querySelector('#screen h2')?.closest('.a2ui-text')?.dataset.marker === 'same-node'), 'next_step: the Text component updates in place (same DOM node)');
+  check(await app.getByRole('button', {name: 'Back', exact: true}).isEnabled(), 'checks: Back enables once step > 1');
+  await tap('Next step'); await tap('Next step');
+  check(await app.getByText('Timer: 30–35 min').isVisible(), 'step 4 shows a timer hint parsed from the text');
+  await shot('4-cooking');
+  await tap('Back');
+  check(await app.getByText('Step 3 of 5').isVisible(), 'prev_step: goes back one step');
+  await tap('Next step'); await tap('Next step');
+  check(await app.getByRole('button', {name: 'Done'}).isVisible(), 'last step: Next becomes Done');
+  await tap('Done');
+  check(await app.getByText('Enjoy your meal').isVisible(), 'Done: finished screen');
+  await tap('Back to recipes');
   check((await page.locator('#screen h3').count()) === 2, 'back_to_recipes: same two recipes come back');
   await tap('Edit my list');
-  check(!(await page.getByRole('checkbox', {name: /Eggs/}).isChecked())
-    && await page.getByRole('checkbox', {name: /Butter/}).isChecked(), 'edit_inventory: earlier edits are kept');
-  await page.getByRole('checkbox', {name: /Eggs/}).check();
+  check(!(await app.getByRole('checkbox', {name: /Eggs/}).isChecked())
+    && await app.getByRole('checkbox', {name: /Butter/}).isChecked(), 'edit_inventory: earlier edits are kept');
+  await app.getByRole('checkbox', {name: /Eggs/}).check();
   await tap('Find recipes');
   check((await page.locator('#screen h3').count()) === 4, 'with eggs back, all four recipes appear');
 

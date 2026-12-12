@@ -3,7 +3,7 @@
 // the renderer's lifetime, so each new screen gets a fresh id.
 import fs from 'fs';
 import * as source from './recipes-mock.mjs';
-import {inventoryScreen, recipesScreen, recipeDetailScreen} from './screens.mjs';
+import {inventoryScreen, recipesScreen, recipeDetailScreen, cookingScreen, cookingState, doneScreen} from './screens.mjs';
 
 const vision = JSON.parse(fs.readFileSync(new URL('../fixtures/vision-response.json', import.meta.url), 'utf8'));
 const msg = body => ({version: '1.0', ...body});
@@ -41,11 +41,29 @@ export function createSession() {
         return show('recipes', id => recipesScreen(id, state.recipes, available().length));
       }
 
-      case 'select_recipe': {
+      case 'select_recipe':
+      case 'exit_cooking': {
         const recipe = await source.getRecipe(action.context?.recipeId);
         if (!recipe) return [];
         const used = state.recipes.find(r => r.id === recipe.id)?.used ?? recipe.requires;
         return show('recipe', id => recipeDetailScreen(id, recipe, used));
+      }
+
+      case 'start_cooking': {
+        state.cooking = await source.getRecipe(action.context?.recipeId);
+        if (!state.cooking) return [];
+        return show('cook', id => cookingScreen(id, state.cooking));
+      }
+
+      case 'next_step':
+      case 'prev_step': {
+        // The current step comes from the data model the client sent, not from server memory.
+        const recipe = state.cooking, step = Number(data.step) + (action.name === 'next_step' ? 1 : -1);
+        if (!recipe || step < 1) return [];
+        if (step > recipe.steps.length) return show('done', id => doneScreen(id, recipe));
+        // Same surface, no new components: patch only the parts of the data that change.
+        return Object.entries(cookingState(recipe, step)).map(([key, value]) =>
+          msg({updateDataModel: {surfaceId: action.surfaceId, path: `/${key}`, value}}));
       }
 
       case 'back_to_recipes':
