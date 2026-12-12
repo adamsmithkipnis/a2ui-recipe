@@ -1,27 +1,32 @@
-// Renders a screen of hand-written A2UI messages with the React renderer.
-// Actions go to src/agent.js (a local stand-in for the agent), and any messages it returns are
-// applied to the live surface. The panel under the screen shows the data model as it changes.
+// The client. Sends each action (with the data model) to the agent at POST /agent and applies
+// the A2UI messages it returns. Add ?debug to the URL to see the data model and the last exchange.
 import {createRoot} from 'react-dom/client';
 import {useState, useEffect} from 'react';
 import {MessageProcessor} from '@a2ui/web_core';
 import {basicCatalog} from '@a2ui/web_core/catalogs/basic/v1';
 import {A2uiSurface, MarkdownContext} from '@a2ui/react';
 import {renderMarkdown} from '@a2ui/markdown-it';
-import {handleAction} from './agent.js';
 
-window.__actions = [];
-let processor;
+const session = Math.random().toString(36).slice(2);
+window.__exchanges = [];
+let processor, setBusy = () => {};
 
-function onAction(action) {
+async function send(action) {
   const dataModel = processor.getClientDataModel();
-  window.__actions.push({action, dataModel});
-  console.log('A2UI_ACTION', JSON.stringify(action));
-  const reply = handleAction(action, dataModel);
-  document.getElementById('last-action').textContent = JSON.stringify(action.context ? {name: action.name, context: action.context} : action, null, 2)
-    + (reply.length ? `\n→ agent replied with ${reply.length} message(s)` : '');
-  if (reply.length) {
-    try { processor.processMessages(reply); }
-    catch (e) { console.error('A2UI_PROCESS_ERROR', e?.message || e); }
+  setBusy(true);
+  try {
+    const res = await fetch('/agent', {method: 'POST', headers: {'content-type': 'application/json'},
+      body: JSON.stringify({session, event: {version: '1.0', action}, dataModel})});
+    const {messages = [], error} = await res.json();
+    if (error) throw new Error(error);
+    window.__exchanges.push({action, dataModel, messages});
+    document.getElementById('last-action').textContent =
+      `→ ${action.name} ${JSON.stringify(action.context ?? {})}\n← ${messages.map(m => Object.keys(m).find(k => k !== 'version')).join(', ') || 'nothing'}`;
+    processor.processMessages(messages);
+  } catch (e) {
+    console.error('AGENT_ERROR', e?.message || e);
+  } finally {
+    setBusy(false);
   }
 }
 
@@ -36,26 +41,25 @@ function DataPanel({surfaces}) {
   return <pre id="data-model">{text}</pre>;
 }
 
-function App({messages}) {
-  const [p] = useState(() => {
-    processor = new MessageProcessor([basicCatalog], onAction);
-    try { processor.processMessages(messages); }
-    catch (e) { console.error('A2UI_PROCESS_ERROR', e?.message || e); }
-    return processor;
-  });
-  const [surfaces, setSurfaces] = useState(() => Array.from(p.model.surfacesMap.values()));
+function App() {
+  const [p] = useState(() => (processor = new MessageProcessor([basicCatalog], send)));
+  const [busy, _setBusy] = useState(false);
+  setBusy = _setBusy;
+  const [surfaces, setSurfaces] = useState([]);
   useEffect(() => {
-    const sync = () => setSurfaces(Array.from(p.model.surfacesMap.values()));
+    const sync = () => { setSurfaces(Array.from(p.model.surfacesMap.values())); window.scrollTo(0, 0); };
     const a = p.onSurfaceCreated(sync), b = p.onSurfaceDeleted(sync);
+    send({name: 'start', context: {}}).then(() => { window.__ready = true; });
     return () => { a.unsubscribe(); b.unsubscribe(); };
   }, [p]);
   return (
     <MarkdownContext.Provider value={renderMarkdown}>
-      <div id="screen" className="a2ui-container">
+      <div id="screen" className="a2ui-container" aria-busy={busy}>
         {surfaces.map(s => <A2uiSurface key={s.id} surface={s} onError={e => console.error('A2UI_SURFACE_ERROR', e?.message || e)} />)}
       </div>
+      <div id="busy" hidden={!busy}>Thinking…</div>
       <details id="debug" open={new URLSearchParams(location.search).has('debug')}>
-        <summary>Data model and last action</summary>
+        <summary>Data model and last exchange</summary>
         <pre id="last-action"></pre>
         <DataPanel surfaces={surfaces} />
       </details>
@@ -63,8 +67,4 @@ function App({messages}) {
   );
 }
 
-const screen = new URLSearchParams(location.search).get('screen') || 'inventory';
-fetch(`./messages/${screen}.json`).then(r => r.json()).then(messages => {
-  createRoot(document.getElementById('app')).render(<App messages={messages} />);
-  window.__ready = true;
-});
+createRoot(document.getElementById('app')).render(<App />);

@@ -1,0 +1,66 @@
+[
+  {
+    "id": "spinach-feta-frittata",
+    "title": "Spinach and feta frittata",
+    "minutes": 25,
+    "hook": "Uses the spinach before it turns.",
+    "requires": ["Eggs", "Spinach", "Feta"],
+    "optional": ["Garlic", "Lemon"],
+    "missing": [],
+    "steps": [
+      "Heat the oven to 400°F (200°C).",
+      "Whisk 8 eggs with a pinch of salt and pepper.",
+      "In an oven-safe skillet, warm a little oil over medium heat. Add a minced garlic clove and the spinach; stir until wilted, about 2 minutes.",
+      "Pour in the eggs, crumble the feta over the top, and cook without stirring until the edges set, about 3 minutes.",
+      "Move the skillet to the oven and bake until the center is just set, 10–12 minutes.",
+      "Rest 5 minutes, squeeze over a little lemon, and slice."
+    ]
+  },
+  {
+    "id": "pea-egg-fried-rice",
+    "title": "Fried rice with peas and egg",
+    "minutes": 20,
+    "hook": "Day-old rice fries better than fresh, so the leftover rice is ideal.",
+    "requires": ["Cooked rice", "Eggs", "Frozen peas", "Soy sauce"],
+    "optional": ["Garlic", "Spinach"],
+    "missing": ["Green onions (optional)"],
+    "steps": [
+      "Break up any clumps in the cold rice with your fingers.",
+      "Heat oil in a large pan or wok over high heat. Scramble 2 eggs until just set, then move them to a plate.",
+      "Add a little more oil, then the garlic and peas. Cook 2 minutes.",
+      "Add the rice and press it into the pan. Let it sit 1 minute to crisp, then stir. Repeat twice.",
+      "Stir in the eggs and 2 tablespoons soy sauce. Taste and add more if needed."
+    ]
+  },
+  {
+    "id": "lemon-garlic-chicken",
+    "title": "Lemon garlic chicken with chickpeas",
+    "minutes": 45,
+    "hook": "One pan, and the yogurt becomes a quick sauce.",
+    "requires": ["Chicken thighs", "Lemon", "Garlic", "Chickpeas"],
+    "optional": ["Greek yogurt", "Spinach"],
+    "missing": ["Fresh parsley (or skip it)"],
+    "steps": [
+      "Heat the oven to 425°F (220°C).",
+      "Toss the chicken with oil, salt, 3 minced garlic cloves, and the zest and juice of 1 lemon.",
+      "Drain and rinse the chickpeas, pat them dry, and spread them in a baking dish. Lay the chicken on top, skin side up.",
+      "Roast until the chicken reaches 175°F (80°C) and the chickpeas are crisp, 30–35 minutes.",
+      "Stir a squeeze of lemon and a pinch of salt into a few spoonfuls of yogurt. Serve it on the side."
+    ]
+  },
+  {
+    "id": "chickpea-salsa-bowl",
+    "title": "Crispy chickpea and rice bowl",
+    "minutes": 20,
+    "hook": "Pantry-only: no eggs or meat needed.",
+    "requires": ["Chickpeas", "Cooked rice"],
+    "optional": ["Salsa", "Greek yogurt", "Lemon", "Spinach"],
+    "missing": [],
+    "steps": [
+      "Drain, rinse, and pat dry the chickpeas.",
+      "Fry them in a little oil over medium-high heat with salt until crisp, 8–10 minutes.",
+      "Warm the rice in the same pan for 2 minutes.",
+      "Pile rice and chickpeas into bowls. Top with salsa, a spoon of yogurt, and a squeeze of lemon."
+    ]
+  }
+]

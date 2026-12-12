@@ -1,60 +1,69 @@
-// Renders each screen in headless Chromium and saves shots/<screen>.png. Screens with a
-// scenario below are also driven like a user would, and their data model is checked afterward.
-// Fails on any renderer error or failed check. Run `npm run build` first.
+// Starts the app and mock agent, then walks through the whole flow in headless Chromium like a
+// user would: confirm the inventory, find recipes, open one, go back, edit the list.
+// Saves a screenshot per step to shots/ and fails on any renderer error or failed check.
+// Run `npm run build` first.
 import {createRequire} from 'module'; import fs from 'fs';
-import {serve} from './serve.mjs';
+import {start} from '../server/index.mjs';
 const {chromium} = createRequire(import.meta.url)('playwright');
 
-const scenarios = {
-  async recipes(page, check) {
-    await page.locator('#screen button').first().click();
-    const {action} = (await page.evaluate('window.__actions'))[0];
-    check(action.context.recipeId === 'spinach-feta-frittata', 'first card sends its recipe id');
-  },
-  async inventory(page, check) {
-    await page.getByRole('checkbox', {name: /Eggs/}).uncheck();
-    await page.getByRole('checkbox', {name: /Leftovers/}).check();
-    await page.getByRole('textbox').fill('Butter');
-    await page.getByRole('button', {name: 'Add'}).click();
-    await page.waitForTimeout(200);
-    const data = await page.evaluate('window.__lastData()');
-    check(data.items.find(i => i.name === 'Eggs').included === false, 'unchecking Eggs writes included:false');
-    check(data.unsure.find(i => i.name === 'Leftovers').included === true, 'checking Leftovers writes included:true');
-    check(data.items.some(i => i.name === 'Butter'), 'Add appends Butter to /items');
-    check(data.newItem === '', 'Add clears the text field');
-    check(await page.getByRole('checkbox', {name: /Butter/}).isChecked(), 'Butter appears on screen, checked');
-    await page.getByRole('button', {name: 'Find recipes'}).click();
-    const last = (await page.evaluate('window.__actions')).at(-1);
-    check(last.action.name === 'find_recipes' && last.dataModel?.surfaces?.inventory?.items?.length === 11,
-      'Find recipes sends the edited inventory with the action');
-  },
-};
-
-const srv = serve(0), port = srv.address().port;
-const screens = process.argv.length > 2 ? process.argv.slice(2) : fs.readdirSync('messages').map(f => f.replace(/\.json$/, ''));
+process.env.MOCK_DELAY = '0';
+const srv = start(0), port = srv.address().port;
 fs.mkdirSync('shots', {recursive: true});
-const browser = await chromium.launch(); let failed = 0;
-for (const screen of screens) {
-  const page = await browser.newPage({viewport: {width: 452, height: 900}, deviceScaleFactor: 2});
-  const problems = [];
-  page.on('console', m => { if (['error', 'warning'].includes(m.type())) problems.push(m.text().slice(0, 200)); });
-  page.on('pageerror', e => problems.push(String(e).slice(0, 200)));
-  await page.goto(`http://localhost:${port}/?screen=${screen}`);
-  await page.waitForFunction('window.__ready === true'); await page.waitForTimeout(400);
-  await page.evaluate(`window.__lastData = () => JSON.parse(document.getElementById('data-model').textContent)['${screen}']`);
-  await page.screenshot({path: `shots/${screen}.png`, fullPage: true});
-  const results = [];
-  if (scenarios[screen]) {
-    try { await scenarios[screen](page, (ok, label) => results.push([ok, label])); }
-    catch (e) { results.push([false, 'scenario threw: ' + String(e.message).split('\n')[0]]); }
-    await page.evaluate(() => document.getElementById('debug').open = true);
-    await page.screenshot({path: `shots/${screen}-after.png`, fullPage: true});
-  }
-  const bad = problems.length || results.some(([ok]) => !ok);
-  if (bad) failed++;
-  console.log(`${bad ? 'FAIL' : 'ok  '} ${screen}`);
-  results.forEach(([ok, label]) => console.log(`     ${ok ? '✓' : '✗'} ${label}`));
-  problems.forEach(p => console.log('     ! ' + p));
-  await page.close();
+const browser = await chromium.launch();
+const page = await browser.newPage({viewport: {width: 452, height: 900}, deviceScaleFactor: 2});
+const problems = [], results = [];
+page.on('console', m => { if (['error', 'warning'].includes(m.type())) problems.push(m.text().slice(0, 200)); });
+page.on('pageerror', e => problems.push(String(e).slice(0, 200)));
+const check = (ok, label) => results.push([!!ok, label]);
+const idle = () => page.waitForFunction(() => document.getElementById('screen').getAttribute('aria-busy') === 'false');
+const shot = name => page.screenshot({path: `shots/${name}.png`, fullPage: true});
+const tap = async name => { await page.getByRole('button', {name}).first().click(); await idle(); };
+const surfaceIds = () => page.evaluate(() => [...new Set(window.__exchanges.flatMap(x => x.messages.map(m => m.createSurface?.surfaceId).filter(Boolean)))]);
+
+try {
+  await page.goto(`http://localhost:${port}/`);
+  await page.waitForFunction('window.__ready === true'); await idle();
+  check(await page.getByText("Here's what I found").isVisible(), 'start: agent sends the inventory screen');
+  check(!(await page.getByRole('checkbox', {name: /Leftovers/}).isChecked()), 'start: very unsure items arrive unchecked');
+  await shot('1-inventory');
+
+  await page.getByRole('checkbox', {name: /Eggs/}).uncheck();
+  await page.getByRole('textbox').fill('Butter');
+  await tap('Add');
+  check(await page.getByRole('checkbox', {name: /Butter/}).isChecked(), 'add_item: agent patches /items and Butter appears');
+
+  await tap('Find recipes');
+  const sent = (await page.evaluate('window.__exchanges')).at(-1);
+  check(sent.dataModel.surfaces['inventory-1'].items.find(i => i.name === 'Eggs').included === false,
+    'find_recipes: the edited inventory travels with the action');
+  const titles = await page.locator('#screen h3').allTextContents();
+  check(titles.length === 2 && !titles.some(t => /frittata|fried rice/i.test(t)),
+    `find_recipes: egg recipes drop out without eggs (got: ${titles.join(' / ')})`);
+  check(!(await page.getByText("Here's what I found").count()), 'find_recipes: inventory surface is deleted');
+  await shot('2-recipes');
+
+  await tap('Cook this');
+  check(await page.getByRole('heading', {name: /Lemon garlic chicken/}).isVisible(), 'select_recipe: detail screen for the tapped card');
+  check(await page.getByText(/Roast until the chicken/).first().isVisible(), 'select_recipe: steps render');
+  await shot('3-recipe-detail');
+
+  await tap('← All recipes');
+  check((await page.locator('#screen h3').count()) === 2, 'back_to_recipes: same two recipes come back');
+  await tap('Edit my list');
+  check(!(await page.getByRole('checkbox', {name: /Eggs/}).isChecked())
+    && await page.getByRole('checkbox', {name: /Butter/}).isChecked(), 'edit_inventory: earlier edits are kept');
+  await page.getByRole('checkbox', {name: /Eggs/}).check();
+  await tap('Find recipes');
+  check((await page.locator('#screen h3').count()) === 4, 'with eggs back, all four recipes appear');
+
+  const ids = await surfaceIds();
+  check(new Set(ids).size === ids.length, `every screen gets a new surface id (${ids.join(', ')})`);
+} catch (e) {
+  results.push([false, 'flow threw: ' + String(e.message).split('\n')[0]]);
+  await shot('error');
 }
-await browser.close(); srv.close(); process.exit(failed ? 1 : 0);
+
+await browser.close(); srv.close();
+results.forEach(([ok, label]) => console.log(`${ok ? '✓' : '✗'} ${label}`));
+problems.forEach(p => console.log('! ' + p));
+process.exit(problems.length || results.some(([ok]) => !ok) ? 1 : 0);

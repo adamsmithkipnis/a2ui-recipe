@@ -1,0 +1,20 @@
+{
+  "note": "Saved example of what the photo step returns. Stages 1-4 use this instead of calling a vision model.",
+  "items": [
+    { "name": "Eggs", "quantity": "8", "confidence": 0.97 },
+    { "name": "Spinach", "quantity": "1 bag, wilting", "confidence": 0.91, "useSoon": true },
+    { "name": "Feta", "quantity": "1 block", "confidence": 0.84 },
+    { "name": "Cooked rice", "quantity": "about 2 cups", "confidence": 0.78, "useSoon": true },
+    { "name": "Frozen peas", "quantity": "1 bag", "confidence": 0.93 },
+    { "name": "Chicken thighs", "quantity": "1 lb", "confidence": 0.88 },
+    { "name": "Lemon", "quantity": "2", "confidence": 0.95 },
+    { "name": "Greek yogurt", "quantity": "1 tub", "confidence": 0.82 },
+    { "name": "Chickpeas", "quantity": "1 can", "confidence": 0.9 },
+    { "name": "Soy sauce", "quantity": "1 bottle", "confidence": 0.86 },
+    { "name": "Garlic", "quantity": "1 head", "confidence": 0.8 },
+    { "name": "Salsa", "quantity": "1 jar, half full", "confidence": 0.48,
+      "note": "Could also be chili crisp. The label was hard to read." },
+    { "name": "Leftovers", "quantity": "1 container", "confidence": 0.3,
+      "note": "Opaque container. Tell me what's in it, or leave it unchecked." }
+  ]
+}

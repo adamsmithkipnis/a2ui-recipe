@@ -7,15 +7,22 @@ hands-on way to learn A2UI and declarative UI.
 ## Run it
 
     npm install
-    npm run dev       # builds, then serves at http://localhost:5173
-    npm run check     # builds, renders each screen headless to shots/, taps the first button
+    npm run dev       # builds, then serves the app and agent at http://localhost:5173
+    npm run check     # builds, then walks the whole flow headless and checks each step
 
-Screens live in `messages/<screen>.json` as arrays of A2UI messages. Open one with
-`?screen=inventory` or `?screen=recipes`. Add `&debug` to open the panel that shows the live
-data model and the last action sent.
+Add `?debug` to the URL to open a panel with the live data model and the last exchange with
+the agent.
 
-`src/agent.js` stands in for the agent: it receives each action with the client's data model
-and returns A2UI messages to apply. In stage 3 it becomes a real server.
+## How it fits together
+
+- `src/main.jsx` is the client. It sends every action, with the data model, to `POST /agent`
+  and applies the A2UI messages that come back. It has no screens of its own.
+- `server/agent.mjs` decides what happens for each action (`start`, `add_item`,
+  `find_recipes`, `select_recipe`, `back_to_recipes`, `edit_inventory`).
+- `server/screens.mjs` builds the A2UI messages for each screen.
+- `server/recipes-mock.mjs` picks recipes from `fixtures/recipes.json`. A Claude-backed
+  version will export the same `suggestRecipes` and `getRecipe` functions.
+- `fixtures/vision-response.json` stands in for the photo step.
 
 ## Stages
 
@@ -25,8 +32,8 @@ Each stage is meant to teach one part of A2UI.
 |---|---|---|---|
 | 1 | Recipe cards | Rendering; components vs. data model; List templates | Done |
 | 2 | Inventory confirmation | Two-way data binding with inputs (`CheckBox`, `TextField`) | Done |
-| 3 | Picking a recipe | Actions flowing back to an agent, which answers with new UI | Next |
-| 4 | Cooking mode | Updating a live surface with data model patches | |
+| 3 | Picking a recipe | Actions flowing back to an agent, which answers with new UI | Done (mock agent) |
+| 4 | Cooking mode | Updating a live surface with data model patches | Next |
 | 5 | Model-generated UI | Letting the LLM choose layout; checking component names | |
 | 6 | Countdown timer | Extending the catalog with a custom component | |
 
@@ -59,5 +66,18 @@ Stages 1–4 use a saved response so UI work doesn't need vision calls.
 - `updateDataModel` can take a `path` to replace one part of the model. Adding an item
   replaces `/items` and clears `/newItem`; the list and the text field update on their own.
 
+## Notes from stage 3
+
+- The client knows nothing about recipes. It sends `{event: {version, action}, dataModel}` and
+  renders whatever comes back, so every screen and decision lives on the server.
+- Moving between screens is `deleteSurface` for the old one, then `createSurface`,
+  `updateComponents` and `updateDataModel` for the new one.
+- Surface ids must be unique for the renderer's whole lifetime, so returning to the recipe list
+  creates `recipes-4`, not `recipes-2` again.
+- Small changes don't need a new screen: "Add" sends two `updateDataModel` patches to the
+  existing surface.
+- The agent keeps a little state (the confirmed inventory and the last recipes) so "Edit my
+  list" can bring back the user's edits and "All recipes" doesn't search again.
+
 Stack: `@a2ui/react` 0.17.0, `@a2ui/web_core` 0.17.0 (basic catalog), `@a2ui/markdown-it`,
-React 19, esbuild, Playwright for checks.
+React 19, esbuild, a plain Node server with no dependencies, Playwright for checks.
