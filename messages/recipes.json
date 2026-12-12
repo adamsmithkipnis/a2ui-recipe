@@ -1,0 +1,70 @@
+[
+  {
+    "version": "1.0",
+    "createSurface": {
+      "surfaceId": "recipes",
+      "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "sendDataModel": true
+    }
+  },
+  {
+    "version": "1.0",
+    "updateComponents": {
+      "surfaceId": "recipes",
+      "components": [
+        { "id": "root", "component": "Column", "children": ["heading", "intro", "recipe_list"], "align": "stretch" },
+        { "id": "heading", "component": "Text", "text": "## What you can make tonight" },
+        { "id": "intro", "component": "Text", "variant": "caption",
+          "text": { "@call": "formatString", "args": { "value": "Based on ${/inventoryCount} items from your photos. Salt, oil and pepper are assumed." } } },
+
+        { "id": "recipe_list", "component": "List", "children": { "componentId": "recipe_card", "path": "/recipes" } },
+
+        { "id": "recipe_card", "component": "Card", "child": "card_body" },
+        { "id": "card_body", "component": "Column", "children": ["card_title", "card_meta", "card_hook", "card_needs", "cook_button"], "align": "stretch" },
+        { "id": "card_title", "component": "Text", "text": { "@call": "formatString", "args": { "value": "### ${title}" } } },
+        { "id": "card_meta", "component": "Text", "variant": "caption",
+          "text": { "@call": "formatString", "args": { "value": "${minutes} min · uses ${usesCount} of your items" } } },
+        { "id": "card_hook", "component": "Text", "text": { "@path": "hook" } },
+        { "id": "card_needs", "component": "Text", "variant": "caption", "text": { "@path": "needs" } },
+        { "id": "cook_button", "component": "Button", "child": "cook_label", "variant": "primary",
+          "action": { "event": { "name": "select_recipe", "context": { "recipeId": { "@path": "id" } } } } },
+        { "id": "cook_label", "component": "Text", "text": "Cook this" }
+      ]
+    }
+  },
+  {
+    "version": "1.0",
+    "updateDataModel": {
+      "surfaceId": "recipes",
+      "value": {
+        "inventoryCount": 15,
+        "recipes": [
+          {
+            "id": "spinach-feta-frittata",
+            "title": "Spinach and feta frittata",
+            "minutes": 25,
+            "usesCount": 5,
+            "hook": "Uses the spinach before it turns.",
+            "needs": "Nothing else needed."
+          },
+          {
+            "id": "pea-egg-fried-rice",
+            "title": "Fried rice with peas and egg",
+            "minutes": 20,
+            "usesCount": 6,
+            "hook": "Best with the leftover rice: day-old rice fries better.",
+            "needs": "Optional: green onions."
+          },
+          {
+            "id": "lemon-garlic-chicken",
+            "title": "Lemon garlic chicken with chickpeas",
+            "minutes": 45,
+            "usesCount": 6,
+            "hook": "One pan, and the yogurt becomes a quick sauce.",
+            "needs": "Needs 1 more: fresh parsley (or skip it)."
+          }
+        ]
+      }
+    }
+  }
+]
