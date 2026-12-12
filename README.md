@@ -1,4 +1,4 @@
-# Pantry Chef
+# a2ui-recipe
 
 Photograph your fridge and cupboards, confirm what was found, and get recipes you can cook
 with what you already have. Every screen is an A2UI surface, so the project doubles as a
