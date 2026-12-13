@@ -3,7 +3,16 @@
 // the renderer's lifetime, so each new screen gets a fresh id.
 import fs from 'fs';
 import * as source from './recipes-mock.mjs';
-import {inventoryScreen, recipesScreen, recipeDetailScreen, cookingScreen, cookingState, doneScreen} from './screens.mjs';
+import {inventoryScreen, recipesScreen, recipesData, surface, recipeDetailScreen, cookingScreen, cookingState, doneScreen} from './screens.mjs';
+import {generateLayout, uiSource} from './layout/source.mjs';
+import {validateComponents} from './validate.mjs';
+
+// What the recipe list screen is for, and what it may do, as told to the layout model.
+const RECIPES_LAYOUT = {
+  screen: 'recipes',
+  purpose: 'Show recipes the user can cook with what they have, so they can pick one. Each needs a way to open it. Also offer a way back to edit the ingredient list.',
+  actions: {select_recipe: ['recipeId'], edit_inventory: []},
+};
 
 const vision = JSON.parse(fs.readFileSync(new URL('../fixtures/vision-response.json', import.meta.url), 'utf8'));
 const msg = body => ({version: '1.0', ...body});
@@ -17,9 +26,36 @@ export function createSession() {
     current = id;
     return out;
   };
+  const notes = [];
+  // The recipe list is the one screen whose layout can be generated. The agent always decides
+  // the data; the layout comes from the model when UI_SOURCE allows it, and only if it passes
+  // validation. Otherwise the hand-written template is used.
+  async function recipesSurface(id) {
+    const count = available().length;
+    if (!state.recipes.length || uiSource() === 'templates') return recipesScreen(id, state.recipes, count);
+    const data = recipesData(state.recipes, count);
+    let layout;
+    try { layout = await generateLayout({...RECIPES_LAYOUT, data}); }
+    catch (e) { notes.push(`Layout generation failed: ${e.message}. Used the template.`); }
+    if (!layout) return recipesScreen(id, state.recipes, count);
+    const check = validateComponents(layout.components, data, RECIPES_LAYOUT.actions);
+    if (!check.ok) {
+      notes.push(`Rejected generated layout (${layout.label}):`, ...check.errors.map(e => `  ✗ ${e}`), 'Used the template instead.');
+      return recipesScreen(id, state.recipes, count);
+    }
+    notes.push(`Generated layout (${layout.label}): ${layout.rationale ?? ''}`, ...check.warnings.map(w => `  ! ${w}`));
+    return surface(id, layout.components, data);
+  }
+  const showAsync = async (kind, build) => {
+    const id = `${kind}-${counter + 1}`;
+    const out = await build(id);
+    return show(kind, () => out);
+  };
+
   const available = () => [...state.inventory.unsure, ...state.inventory.items].filter(i => i.included);
 
-  return async function handle(action, dataModel) {
+  async function handle(action, dataModel) {
+    notes.length = 0;
     const data = dataModel?.surfaces?.[action.surfaceId] ?? {};
     switch (action.name) {
       case 'start':
@@ -38,7 +74,7 @@ export function createSession() {
       case 'find_recipes': {
         state.inventory = {unsure: data.unsure ?? [], items: data.items ?? []};
         state.recipes = await source.suggestRecipes(available());
-        return show('recipes', id => recipesScreen(id, state.recipes, available().length));
+        return showAsync('recipes', recipesSurface);
       }
 
       case 'select_recipe':
@@ -67,7 +103,7 @@ export function createSession() {
       }
 
       case 'back_to_recipes':
-        return show('recipes', id => recipesScreen(id, state.recipes, available().length));
+        return showAsync('recipes', recipesSurface);
 
       case 'edit_inventory': {
         // Rebuild the inventory screen with the user's earlier edits kept.
@@ -83,5 +119,7 @@ export function createSession() {
         console.warn(`Unknown action: ${action.name}`);
         return [];
     }
-  };
+  }
+  handle.notes = notes;
+  return handle;
 }

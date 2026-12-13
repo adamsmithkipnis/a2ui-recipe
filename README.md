@@ -9,6 +9,9 @@ hands-on way to learn A2UI and declarative UI.
     npm install
     npm run dev       # builds, then serves the app and agent at http://localhost:5173
     npm run check     # builds, then walks the whole flow headless and checks each step
+    npm run dev:replay  # recipe list layouts come from saved model responses
+    npm run dev:claude  # recipe list layouts come from Claude (needs ANTHROPIC_API_KEY)
+    npm run prompt    # prints the exact prompt the layout model gets
 
 Add `?debug` to the URL to open a panel showing the last exchange (what you sent, and each
 message the agent sent back), the full messages, and the live data model.
@@ -24,6 +27,9 @@ message the agent sent back), the full messages, and the live data model.
 - `server/recipes-mock.mjs` picks recipes from `fixtures/recipes.json`. A Claude-backed
   version will export the same `suggestRecipes` and `getRecipe` functions.
 - `fixtures/vision-response.json` stands in for the photo step.
+- `server/layout/` asks a model for the recipe list's layout (`prompt.mjs`, `source.mjs`), and
+  `server/validate.mjs` checks what comes back. `fixtures/generated/recipes/` holds saved model
+  responses for replay; live responses are saved there too.
 
 ## Stages
 
@@ -35,7 +41,7 @@ Each stage is meant to teach one part of A2UI.
 | 2 | Inventory confirmation | Two-way data binding with inputs (`CheckBox`, `TextField`) | Done |
 | 3 | Picking a recipe | Actions flowing back to an agent, which answers with new UI | Done (mock agent) |
 | 4 | Cooking mode | Updating a live surface with data model patches | Done |
-| 5 | Model-generated UI | Letting the LLM choose layout; checking component names | Next |
+| 5 | Model-generated UI | Letting the LLM choose layout; checking component names | Replay works; live calls need a key |
 | 6 | Countdown timer | Extending the catalog with a custom component | |
 
 Photo recognition: send photos to Claude, get back JSON (`item`, `quantity`, `confidence`).
@@ -95,6 +101,22 @@ Stages 1–4 use a saved response so UI work doesn't need vision calls.
   the same DOM nodes; only the markdown inside the Text is redrawn.
 - The timer line is text for now (`Timer: 30–35 min`, parsed from the step). A real countdown
   needs a custom component, which is stage 6.
+
+## Notes from stage 5
+
+- The agent still decides the content (the data model). The model only decides the layout: it
+  gets the data, the screen's purpose and the allowed actions, and returns a component list.
+- Generated layouts never reach the user unchecked. `validateComponents` runs the real A2UI
+  `MessageProcessor` in Node for schema errors, then adds the checks it doesn't do: unknown
+  component names, missing children, bindings to data that doesn't exist, and actions the
+  agent doesn't handle. If anything fails, the hand-written template is used instead.
+- The processor stops at the first schema error and accepts unknown components and missing
+  children, so it is not enough on its own.
+- `fixtures/generated/recipes/c-has-mistakes.json` holds five common model mistakes; the
+  check confirms each is caught.
+- With `?debug`, the panel shows which layout was used, the model's one-line rationale, and
+  the reasons for any rejection.
+- Live calls (`UI_SOURCE=claude`) are written but untested until an API key is set.
 
 ## Theming
 

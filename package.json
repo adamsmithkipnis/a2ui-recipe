@@ -7,7 +7,10 @@
     "build": "rm -rf dist && mkdir -p dist && cp public/index.html dist/ && esbuild src/main.jsx --bundle --format=esm --outfile=dist/main.js --jsx=automatic --define:process.env.NODE_ENV='\"production\"'",
     "dev": "npm run build && LOG=1 node server/index.mjs",
     "capture": "node scripts/capture.mjs",
-    "check": "npm run build && npm run capture"
+    "check": "npm run build && npm run capture",
+    "dev:replay": "npm run build && UI_SOURCE=replay LOG=1 node server/index.mjs",
+    "dev:claude": "npm run build && UI_SOURCE=claude LOG=1 node server/index.mjs",
+    "prompt": "node scripts/show-prompt.mjs"
   },
   "dependencies": {
     "@a2ui/markdown-it": "^0.2.5",

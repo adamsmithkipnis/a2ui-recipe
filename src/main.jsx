@@ -17,7 +17,7 @@ async function send(action) {
   try {
     const res = await fetch('/agent', {method: 'POST', headers: {'content-type': 'application/json'},
       body: JSON.stringify({session, event: {version: '1.0', action}, dataModel})});
-    const {messages = [], error} = await res.json();
+    const {messages = [], notes = [], error} = await res.json();
     if (error) throw new Error(error);
     window.__exchanges.push({action, dataModel, messages});
     const describe = m => {
@@ -27,6 +27,8 @@ async function send(action) {
     document.getElementById('last-action').textContent =
       `You sent:  ${action.name} ${JSON.stringify(action.context ?? {})}\nAgent sent:\n${messages.map(m => '  ' + describe(m)).join('\n') || '  nothing'}`;
     document.getElementById('last-messages').textContent = JSON.stringify(messages, null, 2);
+    document.getElementById('agent-notes').textContent = notes.join('\n');
+    window.__exchanges.at(-1).notes = notes;
     processor.processMessages(messages);
   } catch (e) {
     console.error('AGENT_ERROR', e?.message || e);
@@ -67,6 +69,7 @@ function App() {
         <summary>Data model and last exchange</summary>
         <h4>Last exchange</h4>
         <pre id="last-action"></pre>
+        <pre id="agent-notes"></pre>
         <details><summary>Full messages from the agent</summary><pre id="last-messages"></pre></details>
         <h4>Data model</h4>
         <DataPanel surfaces={surfaces} />

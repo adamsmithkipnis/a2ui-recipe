@@ -98,6 +98,36 @@ const contrast = await dark.evaluate(() => {
 });
 check(contrast >= 4.5, `dark mode: card heading contrast ${contrast.toFixed(1)}:1 (needs 4.5)`);
 
+// Replay mode: the recipe list layout comes from saved model responses, one per visit.
+process.env.UI_SOURCE = 'replay';
+const rp = await browser.newPage({viewport: {width: 452, height: 900}, deviceScaleFactor: 2});
+rp.on('console', m => { if (m.type() === 'error') problems.push(m.text().slice(0, 200)); });
+const rapp = rp.locator('#screen');
+const ridle = () => rp.waitForFunction(() => document.getElementById('screen').getAttribute('aria-busy') === 'false');
+const rtap = async name => { await rapp.getByRole('button', {name, exact: true}).first().click(); await ridle(); };
+const lastNotes = () => rp.evaluate(() => window.__exchanges.at(-1).notes.join('\n'));
+try {
+  await rp.goto(`http://localhost:${port}/?debug`); await rp.waitForFunction('window.__ready === true'); await ridle();
+  await rtap('Find recipes');
+  check(/Generated layout \(replay a-compact/.test(await lastNotes()), 'replay: first visit uses a-compact.json');
+  check(await rapp.getByText('Dinner ideas').isVisible() && (await rapp.getByRole('button', {name: 'Cook', exact: true}).count()) === 4,
+    'replay: compact layout renders a Cook button per recipe');
+  await rp.screenshot({path: 'shots/5a-generated-compact.png', fullPage: true});
+  await rtap('Cook');
+  check(await rapp.getByRole('button', {name: 'Start cooking'}).isVisible(), 'replay: generated button sends a working select_recipe');
+  await rtap('← All recipes');
+  check(/b-why-first/.test(await lastNotes()) && await rapp.getByText('Good fits for your kitchen').isVisible(), 'replay: second visit uses b-why-first.json');
+  await rp.screenshot({path: 'shots/5b-generated-why-first.png', fullPage: true});
+  await rtap('See recipe'); await rtap('← All recipes');
+  const notes = await lastNotes();
+  check(/Rejected generated layout \(replay c-has-mistakes/.test(notes), 'replay: third visit rejects c-has-mistakes.json');
+  for (const want of ['Unknown component "Chip"', 'missing child "badge"', 'action "cook_now"', '"rating"', "received 'h2'"])
+    check(notes.includes(want), `validator catches: ${want}`);
+  check(await rapp.getByText('What you can make tonight').isVisible(), 'replay: falls back to the template after rejecting');
+  await rp.screenshot({path: 'shots/5c-rejected-fallback.png', fullPage: true});
+} catch (e) { results.push([false, 'replay flow threw: ' + String(e.message).split('\n')[0]]); }
+delete process.env.UI_SOURCE;
+
 await browser.close(); srv.close();
 results.forEach(([ok, label]) => console.log(`${ok ? '✓' : '✗'} ${label}`));
 problems.forEach(p => console.log('! ' + p));

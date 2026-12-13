@@ -8,7 +8,7 @@ const button = (id, label, name, context = {}, variant) => [
   {id, component: 'Button', child: `${id}_label`, ...(variant && {variant}), action: {event: {name, context}}},
   text(`${id}_label`, label),
 ];
-const surface = (surfaceId, components, data) => [
+export const surface = (surfaceId, components, data) => [
   msg({createSurface: {surfaceId, catalogId: CATALOG, sendDataModel: true}}),
   msg({updateComponents: {surfaceId, components}}),
   msg({updateDataModel: {surfaceId, value: data}}),
@@ -55,7 +55,12 @@ export function recipesScreen(surfaceId, recipes, itemCount) {
       ...button('back', 'Edit my list', 'edit_inventory', {}, 'primary'),
     ], {});
   }
-  return surface(surfaceId, [
+  return surface(surfaceId, recipesComponents(), recipesData(recipes, itemCount));
+}
+
+// The hand-written layout for the recipe list; also the fallback when a generated one fails.
+export function recipesComponents() {
+  return [
     {id: 'root', component: 'Column', align: 'stretch', children: ['heading', 'intro', 'list', 'back']},
     text('heading', '## What you can make tonight'),
     text('intro', fmt('Based on ${/itemCount} items you confirmed. Salt, oil and pepper are assumed.'), 'caption'),
@@ -68,13 +73,17 @@ export function recipesScreen(surfaceId, recipes, itemCount) {
     text('card_needs', {'@path': 'needs'}, 'caption'),
     ...button('cook', 'Cook this', 'select_recipe', {recipeId: {'@path': 'id'}}, 'primary'),
     ...button('back', 'Edit my list', 'edit_inventory', {}, 'borderless'),
-  ], {
+  ];
+}
+
+export function recipesData(recipes, itemCount) {
+  return {
     itemCount,
     recipes: recipes.map(r => ({
       id: r.id, title: r.title, minutes: r.minutes, hook: r.hook, usesCount: r.usesCount,
       needs: r.missing.length ? `Also needs: ${r.missing.join(', ')}` : 'Nothing else needed.',
     })),
-  });
+  };
 }
 
 export function recipeDetailScreen(surfaceId, recipe, used) {

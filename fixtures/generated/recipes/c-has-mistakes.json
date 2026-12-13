@@ -1,0 +1,17 @@
+{
+  "model": "hand-written stand-in",
+  "note": "Deliberately broken, with mistakes models really make: a component that isn't in the catalog, a heading variant that doesn't exist, a child id that was never defined, an action the agent doesn't handle, and a made-up data path. The validator should reject it and the agent should fall back to the template.",
+  "rationale": "Chips for quick scanning, with a badge for the fastest option.",
+  "components": [
+    { "id": "root", "component": "Column", "children": ["heading", "list"] },
+    { "id": "heading", "component": "Text", "text": "Tonight", "variant": "h2" },
+    { "id": "list", "component": "List", "children": { "componentId": "item", "path": "/recipes" } },
+    { "id": "item", "component": "Card", "child": "item_col" },
+    { "id": "item_col", "component": "Column", "children": ["chip", "badge", "rating", "go"] },
+    { "id": "chip", "component": "Chip", "label": { "@path": "title" } },
+    { "id": "rating", "component": "Text", "text": { "@path": "rating" } },
+    { "id": "go", "component": "Button", "child": "go_label",
+      "action": { "event": { "name": "cook_now", "context": { "recipeId": { "@path": "id" } } } } },
+    { "id": "go_label", "component": "Text", "text": "Cook now" }
+  ]
+}

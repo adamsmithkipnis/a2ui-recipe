@@ -1,0 +1,24 @@
+{
+  "model": "hand-written stand-in",
+  "note": "Written by hand in the shape a model would return, so replay mode works before an API key is set. Captured model responses will sit next to it.",
+  "rationale": "Compact rows so all options fit on one screen; time and item count share a line, with a small Cook button on the right.",
+  "components": [
+    { "id": "root", "component": "Column", "align": "stretch", "children": ["heading", "sub", "list", "edit"] },
+    { "id": "heading", "component": "Text", "text": "## Dinner ideas" },
+    { "id": "sub", "component": "Text", "variant": "caption",
+      "text": { "@call": "formatString", "args": { "value": "From the ${/itemCount} items you confirmed" } } },
+    { "id": "list", "component": "List", "children": { "componentId": "row_card", "path": "/recipes" } },
+    { "id": "row_card", "component": "Card", "child": "row" },
+    { "id": "row", "component": "Row", "align": "center", "justify": "spaceBetween", "children": ["info", "cook"] },
+    { "id": "info", "component": "Column", "children": ["name", "meta"], "weight": 1 },
+    { "id": "name", "component": "Text", "text": { "@call": "formatString", "args": { "value": "**${title}**" } } },
+    { "id": "meta", "component": "Text", "variant": "caption",
+      "text": { "@call": "formatString", "args": { "value": "${minutes} min · ${usesCount} of your items" } } },
+    { "id": "cook", "component": "Button", "child": "cook_label", "variant": "primary",
+      "action": { "event": { "name": "select_recipe", "context": { "recipeId": { "@path": "id" } } } } },
+    { "id": "cook_label", "component": "Text", "text": "Cook" },
+    { "id": "edit", "component": "Button", "child": "edit_label", "variant": "borderless",
+      "action": { "event": { "name": "edit_inventory", "context": {} } } },
+    { "id": "edit_label", "component": "Text", "text": "Change my ingredients" }
+  ]
+}

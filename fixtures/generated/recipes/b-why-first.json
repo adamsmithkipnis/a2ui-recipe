@@ -1,0 +1,24 @@
+{
+  "model": "hand-written stand-in",
+  "note": "Written by hand in the shape a model would return, so replay mode works before an API key is set.",
+  "rationale": "Leads each card with why the recipe suits this fridge, since that is the deciding factor; the name and details follow.",
+  "components": [
+    { "id": "root", "component": "Column", "align": "stretch", "children": ["heading", "list", "edit"] },
+    { "id": "heading", "component": "Text", "text": "## Good fits for your kitchen" },
+    { "id": "list", "component": "List", "children": { "componentId": "card", "path": "/recipes" } },
+    { "id": "card", "component": "Card", "child": "body" },
+    { "id": "body", "component": "Column", "align": "stretch", "children": ["why", "name", "divider", "details", "needs", "cook"] },
+    { "id": "why", "component": "Text", "text": { "@call": "formatString", "args": { "value": "### ${hook}" } } },
+    { "id": "name", "component": "Text", "text": { "@path": "title" } },
+    { "id": "divider", "component": "Divider" },
+    { "id": "details", "component": "Text", "variant": "caption",
+      "text": { "@call": "formatString", "args": { "value": "${minutes} minutes · uses ${usesCount} things you have" } } },
+    { "id": "needs", "component": "Text", "variant": "caption", "text": { "@path": "needs" } },
+    { "id": "cook", "component": "Button", "child": "cook_label", "variant": "primary",
+      "action": { "event": { "name": "select_recipe", "context": { "recipeId": { "@path": "id" } } } } },
+    { "id": "cook_label", "component": "Text", "text": "See recipe" },
+    { "id": "edit", "component": "Button", "child": "edit_label", "variant": "borderless",
+      "action": { "event": { "name": "edit_inventory", "context": {} } } },
+    { "id": "edit_label", "component": "Text", "text": "Edit my list" }
+  ]
+}

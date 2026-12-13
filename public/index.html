@@ -29,7 +29,8 @@
   #debug h4 { font: 600 12px system-ui, sans-serif; text-transform: uppercase; letter-spacing: .05em; margin: 16px 0 4px; }
   #debug details summary { font-size: 12px; }
   #debug pre { white-space: pre-wrap; margin: 8px 0; }
-  #last-action:empty { display: none; }
+  #last-action:empty, #agent-notes:empty { display: none; }
+  #agent-notes { border-left: 3px solid var(--a2ui-color-primary); padding-left: 8px; }
   #screen[aria-busy="true"] { opacity: .5; pointer-events: none; transition: opacity .15s .1s; }
   #busy { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--page-text); color: var(--page-bg);
           padding: 8px 14px; border-radius: 999px; font-size: 13px; }
